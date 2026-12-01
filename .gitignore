@@ -1,0 +1,14 @@
+.dotnet/
+.tools/
+.nuget/
+**/bin/
+**/obj/
+artifacts/
+publish/
+TestResults/
+*.user
+*.suo
+.vs/
+delivery/
+docs/report-render/
+docs/template-render/
