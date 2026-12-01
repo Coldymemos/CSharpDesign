@@ -9,7 +9,7 @@ public readonly record struct Piece(Tetromino Kind, int Rotation, int X, int Y)
     public Piece Turn(int direction) => this with { Rotation = (Rotation + direction + 4) % 4 };
     public IEnumerable<Cell> Cells()
     {
-        foreach (var c in Shapes.Get(Kind, Rotation)) yield return new Cell(X + c.X, Y + c.Y);
+        foreach (var c in Shapes.Get(Kind, Rotation).ToArray()) yield return new Cell(X + c.X, Y + c.Y);
     }
     public static Piece Spawn(Tetromino kind) => new(kind, 0, 4, 0);
 }
