@@ -12,10 +12,10 @@ public sealed partial class MainForm : Form
     private readonly Queue<GameCommand> pending = new();
     private readonly HashSet<Keys> held = [];
     private readonly Dictionary<Keys, int> repeat = [];
-    private readonly Font titleFont = new("Segoe UI", 30, FontStyle.Bold);
-    private readonly Font headingFont = new("Microsoft YaHei UI", 12, FontStyle.Bold);
-    private readonly Font textFont = new("Microsoft YaHei UI", 10);
-    private readonly Font numberFont = new("Consolas", 26, FontStyle.Bold);
+    private readonly Font titleFont = new("Segoe UI", 40, FontStyle.Bold, GraphicsUnit.Pixel);
+    private readonly Font headingFont = new("Microsoft YaHei UI", 16, FontStyle.Bold, GraphicsUnit.Pixel);
+    private readonly Font textFont = new("Microsoft YaHei UI", 14, FontStyle.Regular, GraphicsUnit.Pixel);
+    private readonly Font numberFont = new("Consolas", 36, FontStyle.Bold, GraphicsUnit.Pixel);
     private GameEngine engine = new(1);
     private GameState view = new(1);
     private ReplayRecorder recorder = new(1);
@@ -132,6 +132,7 @@ public sealed partial class MainForm : Form
     }
     private void OnGameKeyDown(object? sender, KeyEventArgs e)
     {
+        if (e.Alt || e.Control) return;
         e.SuppressKeyPress = true;
         if (!held.Add(e.KeyCode)) return;
         switch (e.KeyCode)

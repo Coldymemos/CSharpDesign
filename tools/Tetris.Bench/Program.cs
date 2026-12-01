@@ -19,6 +19,6 @@ foreach(uint seed in new uint[] { 11, 42, 2026 })
     if(seed==42) { Directory.CreateDirectory("artifacts"); ReplayFile.Write("artifacts/sample.tetris.json",recorder.Capture(end)); }
 }
 var logic=new GameEngine(1); var w=Stopwatch.StartNew();
-for(int i=0;i<100000;i++) logic.StepFrame([GameCommand.Left,GameCommand.Right,GameCommand.RotateClockwise]);
+for(int i=0;i<100000;i++) { if(i%200==0) logic=new GameEngine(1); logic.StepFrame([GameCommand.Left,GameCommand.Right,GameCommand.RotateClockwise]); }
 w.Stop();
-Console.WriteLine(JsonSerializer.Serialize(new { measuredAt=DateTimeOffset.Now, runtime=Environment.Version.ToString(), os=Environment.OSVersion.ToString(), ai=records, idleFrameMeanMicroseconds=w.Elapsed.TotalMicroseconds/100000, note="固定种子，单层预算的二层候选搜索；idle 含终局后空步，不能代表满负载游戏帧。" },new JsonSerializerOptions { WriteIndented=true }));
+Console.WriteLine(JsonSerializer.Serialize(new { measuredAt=DateTimeOffset.Now, runtime=Environment.Version.ToString(), os=Environment.OSVersion.ToString(), ai=records, activeFrameMeanMicroseconds=w.Elapsed.TotalMicroseconds/100000, note="每 200 帧重建棋盘避免终局空步；每帧含左右移动与旋转，不含界面绘制和后台任务调度；AI 为固定种子且每局有方块预算。" },new JsonSerializerOptions { WriteIndented=true }));
