@@ -44,7 +44,7 @@ def block(cell, heading, text):
     for line in text.strip().split('\n'):
         if line.strip(): paragraph(cell,line.strip())
 
-table.cell(0,0).paragraphs[0].runs[0].text='C#程序设计课程设计报告'
+table.cell(0,0).paragraphs[0].text='C#程序设计课程设计报告'
 for r in table.cell(0,0).paragraphs[0].runs: font(r,16,True)
 table.cell(1,1).text='俄罗斯方块的设计与实现  日期 2026年12月1日'
 table.cell(2,1).text='成员信息待小组据实填写，贡献比不得相同'
@@ -129,7 +129,8 @@ refs=[
 ('Microsoft .NET 发布概述','https://learn.microsoft.com/en-us/dotnet/core/deploying/'),
 ('Microsoft .NET 10 下载','https://dotnet.microsoft.com/en-us/download/dotnet/10.0')]
 for i,(name,url) in enumerate(refs,1):
-    paragraph(cells[3],f'[{i}] {name}，访问日期 2026年12月1日。',False,10)
+    p=paragraph(cells[3],f'[{i}] {name}，访问日期 2026年12月1日。',False,10)
+    p.paragraph_format.keep_with_next=True
     p=cells[3].add_paragraph();font(p.add_run(url),9)
 paragraph(cells[3],'附录 AI 使用声明',True,14)
 paragraph(cells[3],'使用工具为 OpenAI Codex。辅助范围包括需求拆解、C# 核心逻辑和 WinForms 界面、xUnit 测试、异常处理、基准脚本、报告草稿及自动演示视频。代码和文档由工具生成并经过本次自动测试及桌面验证；尚不能据此证明每位成员已掌握实现。小组成员须在提交前核对、消化并补充本人真实分工、贡献比和后续修改记录。未使用编造的姓名学号、伪造日期或虚构覆盖率。声明确认人及日期：待各成员据实填写。')
@@ -139,6 +140,13 @@ for row in table.rows:
         for p in cell.paragraphs:
             for run in p.runs:
                 if not run.font.size: font(run)
+
+# 原模板四个空白大格对应四章；本题要求六章。
+# 保留封面与外边框，将叙述格串接成一个可连续跨页的内容格，避免长行整体另起页。
+for cell in cells[1:]:
+    for element in list(cell._tc):
+        if element.tag != qn('w:tcPr'): cells[0]._tc.append(element)
+for row in list(table.rows)[9:]: table._tbl.remove(row._tr)
 
 temp=out.with_suffix('.working.docx');doc.save(temp)
 # Preserve every opaque template part; only body, picture relationships and types change.
