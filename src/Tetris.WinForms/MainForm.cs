@@ -12,10 +12,10 @@ public sealed partial class MainForm : Form
     private readonly Queue<GameCommand> pending = new();
     private readonly HashSet<Keys> held = [];
     private readonly Dictionary<Keys, int> repeat = [];
-    private readonly Font titleFont = new("Segoe UI", 40, FontStyle.Bold, GraphicsUnit.Pixel);
-    private readonly Font headingFont = new("Microsoft YaHei UI", 16, FontStyle.Bold, GraphicsUnit.Pixel);
-    private readonly Font textFont = new("Microsoft YaHei UI", 14, FontStyle.Regular, GraphicsUnit.Pixel);
-    private readonly Font numberFont = new("Consolas", 36, FontStyle.Bold, GraphicsUnit.Pixel);
+    private readonly Font titleFont = new("Segoe UI", 46, FontStyle.Bold, GraphicsUnit.Pixel);
+    private readonly Font headingFont = new("Microsoft YaHei UI", 20, FontStyle.Bold, GraphicsUnit.Pixel);
+    private readonly Font textFont = new("Microsoft YaHei UI", 18, FontStyle.Regular, GraphicsUnit.Pixel);
+    private readonly Font numberFont = new("Consolas", 42, FontStyle.Bold, GraphicsUnit.Pixel);
     private GameEngine engine = new(1);
     private GameState view = new(1);
     private ReplayRecorder recorder = new(1);
@@ -37,7 +37,7 @@ public sealed partial class MainForm : Form
     {
         this.store = store; aiEnabled = demo;
         Text = "TETRIS 2026 · 俄罗斯方块";
-        ClientSize = new Size(980, 760); MinimumSize = new Size(650, 530);
+        ClientSize = new Size(1160, 900); MinimumSize = new Size(650, 530);
         StartPosition = FormStartPosition.CenterScreen;
         DoubleBuffered = true; KeyPreview = true; BackColor = Color.FromArgb(13, 17, 26);
         var loaded = store.Load(); highScore = loaded.Score; warning = loaded.Warning ?? "";
