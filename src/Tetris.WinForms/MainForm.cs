@@ -182,7 +182,9 @@ public sealed partial class MainForm : Form
     {
         timer.Stop(); held.Clear(); repeat.Clear(); pending.Clear();
         try { action(); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or ArgumentException or NotSupportedException or System.ComponentModel.Win32Exception)
+        catch (InvalidDataException ex) { notice = ex.Message; }
+        catch (System.Text.Json.JsonException) { notice = "回放文件格式有误，请选择有效的回放文件。"; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.ComponentModel.Win32Exception)
         { notice = "文件操作失败：" + ex.Message; }
         finally { lastTime = clock.ElapsedMilliseconds; accumulator = 0; timer.Start(); Invalidate(); }
     }
