@@ -6,6 +6,8 @@ namespace Tetris.WinForms;
 
 public sealed partial class MainForm : Form
 {
+    private const double MinPlaybackSpeed = 0.25;
+    private const double MaxPlaybackSpeed = 4;
     private readonly System.Windows.Forms.Timer timer = new() { Interval = 16 };
     private readonly Stopwatch clock = Stopwatch.StartNew();
     private readonly HighScoreStore store;
@@ -59,7 +61,8 @@ public sealed partial class MainForm : Form
         SaveHighScore(); CancelAi();
         uint seed = BitConverter.ToUInt32(RandomNumberGenerator.GetBytes(4));
         engine = new(seed); recorder = new(seed); playback = null;
-        held.Clear(); repeat.Clear(); pending.Clear(); accumulator = playbackAccumulator = 0;
+        // 按键仍处于按下状态，等 KeyUp 后再允许触发下一次。
+        repeat.Clear(); pending.Clear(); accumulator = playbackAccumulator = 0;
         view = engine.Snapshot; notice = aiEnabled ? "AI 观战 · 两层搜索正在规划" : "新一局已开始 · 方向键移动，空格落下";
     }
     private void CancelAi()
@@ -81,13 +84,14 @@ public sealed partial class MainForm : Form
             accumulator -= GameEngine.FrameMs;
             if (playback is not null)
             {
-                if (!playbackPaused)
+                if (!playbackPaused && !playback.IsFinished)
                 {
                     playbackAccumulator += playbackSpeed;
                     while (playbackAccumulator >= 1 && !playback.IsFinished) { playback.Step(); playbackAccumulator--; }
-                    if (playback.IsFinished) notice = playback.ChecksumMatches ? "回放结束 · 状态校验一致 ✓" : "回放校验失败 · 文件可能被修改";
+                    view = playback.Snapshot;
+                    if (playback.IsFinished) notice = GetReplayResult(playback);
                 }
-                view = playback.Snapshot; continue;
+                continue;
             }
             UpdateHeldKeys();
             var commands = new List<GameCommand>();
@@ -142,8 +146,7 @@ public sealed partial class MainForm : Form
             case Keys.S: SaveReplay(); return;
             case Keys.O: OpenReplay(); return;
             case Keys.P: case Keys.Escape:
-                if (playback is not null) playbackPaused = !playbackPaused;
-                else Enqueue(GameCommand.TogglePause);
+                TogglePause();
                 return;
             case Keys.Oemplus: case Keys.Add: ChangeSpeed(true); return;
             case Keys.OemMinus: case Keys.Subtract: ChangeSpeed(false); return;
@@ -167,11 +170,19 @@ public sealed partial class MainForm : Form
         aiEnabled = !aiEnabled; CancelAi(); pending.Clear(); repeat.Clear();
         notice = aiEnabled ? "AI 观战已开启 · F2 返回手动模式" : "手动模式 · 方向键与空格控制";
     }
-    private void ChangeSpeed(bool faster)
+    private void TogglePause()
     {
-        if (playback is null) return;
-        playbackSpeed = Math.Clamp(playbackSpeed * (faster ? 2 : 0.5), 0.25, 4);
+        if (playback is null) Enqueue(GameCommand.TogglePause);
+        else if (!playback.IsFinished) playbackPaused = !playbackPaused;
     }
+    private void ChangeSpeed(bool faster, bool cycleAtMax = false)
+    {
+        if (playback is not { IsFinished: false }) return;
+        if (cycleAtMax && playbackSpeed == MaxPlaybackSpeed) playbackSpeed = MinPlaybackSpeed;
+        else playbackSpeed = Math.Clamp(playbackSpeed * (faster ? 2 : 0.5), MinPlaybackSpeed, MaxPlaybackSpeed);
+    }
+    private static string GetReplayResult(ReplayPlayer player) =>
+        player.ChecksumMatches ? "回放结束 · 状态校验一致 ✓" : "回放校验失败 · 文件可能被修改";
     private void SaveHighScore()
     {
         if (!scoreDirty) return;
@@ -201,7 +212,8 @@ public sealed partial class MainForm : Form
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
         var candidate = new ReplayPlayer(ReplayFile.Read(dialog.FileName));
         SaveHighScore(); CancelAi(); playback = candidate; playbackPaused = false; playbackSpeed = 1; playbackAccumulator = 0;
-        view = candidate.Snapshot; notice = "正在回放 · P 暂停，+ / − 调整倍速，N 返回游戏";
+        view = candidate.Snapshot;
+        notice = candidate.IsFinished ? GetReplayResult(candidate) : "正在回放 · P 暂停，+ / − 调整倍速，N 返回游戏";
     });
     private void OnGameClick(object? sender, MouseEventArgs e)
     {
@@ -210,11 +222,11 @@ public sealed partial class MainForm : Form
         switch (action)
         {
             case "new": StartNew(); break;
-            case "pause": if (playback is not null) playbackPaused = !playbackPaused; else Enqueue(GameCommand.TogglePause); break;
+            case "pause": TogglePause(); break;
             case "ai": ToggleAi(); break;
             case "save": SaveReplay(); break;
             case "open": OpenReplay(); break;
-            case "speed": ChangeSpeed(playbackSpeed < 4); break;
+            case "speed": ChangeSpeed(true, cycleAtMax: true); break;
         }
         Invalidate();
     }

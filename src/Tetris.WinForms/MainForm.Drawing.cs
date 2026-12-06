@@ -58,12 +58,13 @@ public sealed partial class MainForm
             foreach (var c in view.Current.Cells()) Block(g, x0+c.X*size, y0+c.Y*size, size, Palette[(int)view.Current.Kind]);
         }
         bool paused = playback is not null ? playbackPaused : view.IsPaused;
-        if (paused || view.IsGameOver || playback is { IsFinished: true })
+        bool replayFinished = playback is { IsFinished: true };
+        if (paused || view.IsGameOver || replayFinished)
         {
             using var shade = new SolidBrush(Color.FromArgb(212,13,17,26)); g.FillRectangle(shade, x0, y0+180, 384, 140);
-            string title = playback is { IsFinished: true } ? "回放结束" : view.IsGameOver ? "游戏结束" : "已暂停";
+            string title = replayFinished ? "回放结束" : view.IsGameOver ? "游戏结束" : "已暂停";
             Label(g, title, headingFont, Bright, x0+134, y0+214);
-            Label(g, view.IsGameOver ? "按 N 开始新一局" : "P 继续  ·  N 新一局", textFont, Muted, x0+108, y0+253);
+            Label(g, replayFinished || view.IsGameOver ? "按 N 开始新一局" : "P 继续  ·  N 新一局", textFont, Muted, x0+108, y0+253);
         }
     }
     private void Button(Graphics g, string key, string text, float x, float y, float width)
