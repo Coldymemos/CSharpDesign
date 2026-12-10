@@ -23,6 +23,12 @@ public sealed class Board
             if (c.X < 0 || c.X >= Width || c.Y < 0 || c.Y >= Height || cells[c.Y, c.X] != 0) return false;
         return true;
     }
+    public Piece GetLanding(Piece piece)
+    {
+        while (CanPlace(piece.Move(0, 1)))
+            piece = piece.Move(0, 1);
+        return piece;
+    }
     internal void Lock(Piece piece)
     {
         if (!CanPlace(piece)) throw new InvalidOperationException("不能锁定发生碰撞的方块。");

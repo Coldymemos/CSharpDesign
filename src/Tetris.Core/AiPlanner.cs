@@ -33,13 +33,10 @@ public sealed class AiPlanner
         while (queue.TryDequeue(out var node))
         {
             token.ThrowIfCancellationRequested();
-            var landing = node.Piece;
-            while (state.Board.CanPlace(landing.Move(0, 1))) landing = landing.Move(0, 1);
+            var landing = state.Board.GetLanding(node.Piece);
             if (landed.Add(landing))
             {
-                var simulation = state.Clone(); simulation.Current = landing;
-                var engine = new GameEngine(simulation); engine.Apply(GameCommand.HardDrop);
-                var after = engine.Snapshot;
+                var after = GameEngine.SimulateLock(state, landing);
                 results.Add(new(after, [.. node.Path, GameCommand.HardDrop], Evaluate(after, after.Lines - state.Lines)));
             }
             Visit(node.Piece.Move(-1, 0), GameCommand.Left);

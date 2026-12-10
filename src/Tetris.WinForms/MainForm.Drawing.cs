@@ -51,8 +51,7 @@ public sealed partial class MainForm
         }
         if (!view.IsGameOver)
         {
-            var ghost = view.Current;
-            while (view.Board.CanPlace(ghost.Move(0,1))) ghost = ghost.Move(0,1);
+            var ghost = view.Board.GetLanding(view.Current);
             using var ghostPen = new Pen(Color.FromArgb(95, Palette[(int)ghost.Kind]), 2);
             foreach (var c in ghost.Cells()) g.DrawRectangle(ghostPen, x0+c.X*size+4, y0+c.Y*size+4, size-8, size-8);
             foreach (var c in view.Current.Cells()) Block(g, x0+c.X*size, y0+c.Y*size, size, Palette[(int)view.Current.Kind]);

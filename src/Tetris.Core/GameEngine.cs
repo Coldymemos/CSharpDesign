@@ -5,7 +5,7 @@ namespace Tetris.Core;
 
 public sealed class GameState
 {
-    public Board Board { get; internal set; } = new();
+    public Board Board { get; internal set; }
     public Piece Current { get; internal set; }
     public long Score { get; internal set; }
     public int Lines { get; internal set; }
@@ -19,14 +19,22 @@ public sealed class GameState
     public Tetromino Next => Bag.Peek();
     public GameState(uint seed)
     {
+        Board = new Board();
         Bag = new PieceBag(seed); Current = Piece.Spawn(Bag.Take()); _ = Bag.Peek();
     }
-    public GameState Clone() => new(1)
+    private GameState(GameState source)
     {
-        Board = Board.Clone(), Current = Current, Score = Score, Lines = Lines,
-        PiecesLocked = PiecesLocked, IsPaused = IsPaused, IsGameOver = IsGameOver,
-        GravityMs = GravityMs, Bag = Bag.Clone()
-    };
+        Board = source.Board.Clone();
+        Current = source.Current;
+        Score = source.Score;
+        Lines = source.Lines;
+        PiecesLocked = source.PiecesLocked;
+        IsPaused = source.IsPaused;
+        IsGameOver = source.IsGameOver;
+        GravityMs = source.GravityMs;
+        Bag = source.Bag.Clone();
+    }
+    public GameState Clone() => new(this);
     public static GameState CreateScenario(Board board, Piece current, uint seed = 1, int lines = 0, long score = 0)
     {
         if (!board.CanPlace(current) || lines < 0 || lines > 1_000_000 || score < 0) throw new ArgumentException("场景初始状态无效。");
@@ -45,7 +53,7 @@ public sealed class GameEngine
 {
     public const int FrameMs = 16;
     private readonly GameState state;
-    public GameEngine(uint seed) : this(new GameState(seed)) { }
+    public GameEngine(uint seed) => state = new GameState(seed);
     public GameEngine(GameState state) => this.state = state.Clone();
     public GameState Snapshot => state.Clone();
     public void StepFrame(IEnumerable<GameCommand>? commands = null)
@@ -68,8 +76,8 @@ public sealed class GameEngine
             case GameCommand.RotateCounterclockwise: TryRotate(-1); break;
             case GameCommand.SoftDrop: DropOne(); break;
             case GameCommand.HardDrop:
-                while (TryMove(0, 1)) { }
-                LockCurrent(); break;
+                LockPiece(state, state.Board.GetLanding(state.Current));
+                break;
         }
     }
     private bool TryMove(int dx, int dy)
@@ -92,10 +100,16 @@ public sealed class GameEngine
     {
         if (RotatedPlacement(state.Board, state.Current, direction) is { } rotated) state.Current = rotated;
     }
-    private void DropOne() { if (!TryMove(0, 1)) LockCurrent(); }
-    private void LockCurrent()
+    private void DropOne() { if (!TryMove(0, 1)) LockPiece(state, state.Current); }
+    internal static GameState SimulateLock(GameState source, Piece landing)
     {
-        state.Board.Lock(state.Current);
+        var simulation = source.Clone();
+        LockPiece(simulation, landing);
+        return simulation;
+    }
+    private static void LockPiece(GameState state, Piece piece)
+    {
+        state.Board.Lock(piece);
         int cleared = state.Board.ClearFullRows();
         state.Score += 100L * cleared; state.Lines += cleared;
         state.PiecesLocked++; state.GravityMs = 0;
