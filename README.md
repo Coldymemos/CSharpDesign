@@ -62,7 +62,7 @@ Tetris.WinForms → Tetris.Core ← Tetris.Tests
 
 核心不引用界面。`GameState.Clone()` 深复制棋盘、活动块、七袋、PRNG、计时与暂停状态。`GameEngine.StepFrame()` 每次推进 16 ms。AI 基于 BFS 可达姿态找落点，首层最好的六个候选再看下一块。后台结果只在方块姿态和锁定数仍匹配时应用。
 
-当前 36 项 xUnit 测试全部通过。原始结果：`artifacts/test-results/tests.trx`。测试涉及碰撞、旋转、消行、计分、等级、复制、暂停、快速输入、AI、XML 故障和确定性回放；不宣称测试覆盖率，也不把逻辑输入压力测试等同于真实多键硬件测试。
+当前 36 项 xUnit 测试覆盖碰撞、旋转、消行、计分、等级、复制、暂停、快速输入、AI、XML 故障和确定性回放。快速输入测试在终局后自动开新局，累计输入 20,000 帧。真实键盘长按和同时按键见[答辩与验收](docs/答辩与验收.md)中的手动步骤。初版测试记录位于 `artifacts/test-results/tests.trx`。
 
 ```powershell
 dotnet run --project tools/Tetris.Bench -c Release --no-restore -- 100
@@ -77,6 +77,6 @@ dotnet run --project tools/Tetris.Bench -c Release --no-restore -- 100
 - `delivery/俄罗斯方块作业材料.zip`：源码、发布目录、报告、150 秒自动演示、真实 Git 日志及验证证据。
 - `tools/Tetris.Showcase`：自动视频生成工具，使用真实核心及界面渲染器，不是人工录屏。字幕无配音；小组可在理解代码后另录真人讲解。
 
-**提交前必须补齐**：姓名、学号、真实分工和不相同的贡献比；Git 至少 12 次真实提交且覆盖至少 4 个日期。目前只有 2026-12-01 的真实开发记录，未满足跨日期要求。不能修改时间戳或制造无意义提交冒充开发过程。
+报告封面需要填写成员姓名、学号、真实分工和有差异的贡献比。作业要求至少 12 次实际开发提交，分布在至少 4 个日期。[查看开发日志](docs/开发日志.md)和[仓库提交记录](https://github.com/Coldymemos/CSharpDesign/commits/master/)。
 
 本工程由 OpenAI Codex 辅助生成。请先阅读、运行并理解核心逻辑，再按课程要求提交和答辩；报告未将工具生成内容冒充个人已掌握的成果。

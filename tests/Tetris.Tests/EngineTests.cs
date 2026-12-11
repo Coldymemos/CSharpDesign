@@ -83,13 +83,31 @@ public sealed class EngineTests
         for(int i=0;i<7;i++) { kinds.Add(e.Snapshot.Current.Kind); for(int j=0;j<5;j++) e.Apply(i%2==0?GameCommand.Left:GameCommand.Right); e.Apply(GameCommand.HardDrop); }
         Assert.Equal(7,kinds.Count);
     }
-    [Fact] public void InvalidCommandsAndRapidInputDoNotBreakPlacement()
+    [Fact]
+    public void InvalidCommandsAndRapidInputDoNotBreakPlacement()
     {
-        var e=new GameEngine(123); e.Apply((GameCommand)999);
-        for(int i=0;i<20000;i++)
+        uint seed = 123;
+        var engine = new GameEngine(seed);
+        string initialState = engine.Snapshot.Fingerprint();
+        engine.Apply((GameCommand)999);
+        Assert.Equal(initialState, engine.Snapshot.Fingerprint());
+
+        GameCommand[] inputs =
+        [
+            GameCommand.Left, GameCommand.Right, GameCommand.RotateClockwise,
+            GameCommand.RotateCounterclockwise, GameCommand.SoftDrop, GameCommand.HardDrop
+        ];
+        for (int frame = 0; frame < 20_000; frame++)
         {
-            e.StepFrame([(GameCommand)(i%6),(GameCommand)((i+1)%6)]);
-            var s=e.Snapshot; Assert.True(s.IsGameOver || s.Board.CanPlace(s.Current));
+            engine.StepFrame([inputs[frame % inputs.Length], inputs[(frame + 1) % inputs.Length]]);
+            var state = engine.Snapshot;
+            if (state.IsGameOver)
+            {
+                engine = new GameEngine(++seed);
+                continue;
+            }
+
+            Assert.True(state.Board.CanPlace(state.Current), $"第 {frame + 1} 帧的活动方块位置无效。");
         }
     }
     [Fact] public void AiPlanIsReachableAndDoesNotMutateSource()
