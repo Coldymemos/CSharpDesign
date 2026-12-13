@@ -17,6 +17,28 @@ public sealed class PersistenceTests : IDisposable
         var s=new HighScoreStore(FilePath); Assert.Null(s.Save(400).Warning); Assert.Null(s.Save(100).Warning);
         Assert.Equal(400,new HighScoreStore(FilePath).Load().Score); Assert.Contains("<TetrisHighScore",File.ReadAllText(FilePath));
     }
+    [Fact] public void RestartRestoresMissingPrimaryFromBackup()
+    {
+        string copy = Path.Combine(directory, "data", "highscore.xml");
+        Assert.Null(new HighScoreStore(FilePath, copy).Save(400).Warning);
+        File.Delete(FilePath);
+        Assert.Equal(400, new HighScoreStore(FilePath, copy).Load().Score);
+        Assert.Equal(400, new HighScoreStore(FilePath).Load().Score);
+        Assert.Equal(0, new HighScoreStore(Path.Combine(directory, "isolated.xml")).Load().Score);
+    }
+    [Fact] public void RestartAfterLockedPrimaryKeepsHigherScore()
+    {
+        string copy = Path.Combine(directory, "data", "highscore.xml");
+        var store = new HighScoreStore(FilePath, copy);
+        store.Save(100);
+        using (var locked = File.Open(FilePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            Assert.NotNull(store.Save(500).Warning);
+            Assert.Equal(500, new HighScoreStore(FilePath, copy).Load().Score);
+        }
+        Assert.Equal(500, new HighScoreStore(FilePath, copy).Load().Score);
+        Assert.Equal(500, new HighScoreStore(FilePath).Load().Score);
+    }
     [Fact] public void LockedFileFailurePreservesInMemoryScoreAndCanRetry()
     {
         var s=new HighScoreStore(FilePath); s.Save(100);

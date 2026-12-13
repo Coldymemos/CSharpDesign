@@ -11,11 +11,23 @@ public sealed class HighScoreDocument
 }
 public sealed record StoreResult(long Score, string? Warning = null);
 
-public sealed class HighScoreStore(string path)
+public sealed class HighScoreStore(string path, string? backupPath = null)
 {
+    private readonly HighScoreStore? backup = backupPath is null ? null : new HighScoreStore(backupPath);
     private static readonly XmlSerializer Serializer = new(typeof(HighScoreDocument));
     public string FilePath { get; } = Path.GetFullPath(path);
     public StoreResult Load()
+    {
+        var primary = ReadFile();
+        if (backup is null) return primary;
+        var copy = backup.ReadFile();
+        if (copy.Score <= primary.Score) return primary;
+        var restored = WriteFile(copy.Score);
+        return new(restored.Score, restored.Warning is null
+            ? "已从备用 XML 恢复历史最高分。"
+            : "已读取备用 XML，主存档暂时无法更新。");
+    }
+    private StoreResult ReadFile()
     {
         try
         {
@@ -32,13 +44,23 @@ public sealed class HighScoreStore(string path)
     public StoreResult Save(long score)
     {
         if (score < 0) throw new ArgumentOutOfRangeException(nameof(score));
+        if (backup is null) return WriteFile(score);
+        var primary = WriteFile(Math.Max(score, backup.ReadFile().Score));
+        var copy = backup.WriteFile(primary.Score);
+        if (primary.Warning is null) return new(copy.Score);
+        return copy.Warning is null
+            ? new(copy.Score, "主存档写入失败，最高分已保存到备用 XML。")
+            : primary;
+    }
+    private StoreResult WriteFile(long score)
+    {
         string? temporary = null;
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
             // 进程间写入互斥；读取最新值再取最大值，避免旧窗口覆盖新纪录。
             using var guard = new FileStream(FilePath + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
-            var old = Load(); score = Math.Max(score, old.Score);
+            var old = ReadFile(); score = Math.Max(score, old.Score);
             temporary = FilePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
             using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
